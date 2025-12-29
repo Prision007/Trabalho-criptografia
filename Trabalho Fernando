@@ -1,0 +1,155 @@
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <ctype.h>
+
+int main() {
+    //  DECLARAÇÃO DE VARIÁVEIS
+    char frase[105];      // Vetor para guardar o texto digitado pelo usuario
+    char bufferOpcao[10]; // pequeno espaço temporario para guardar a resposta do usuario e evitar erro de buffer
+    int i;                // Inteiro que serve como contador para percorrer as strings
+    int valor;            // Guarda temporariamente a letra convertida para numero
+    int opcao;            // Guarda a escolha do menu apos converter o texto do buffer para numero
+    int valido;           // Bandeira/Flag: 1 se a frase estiver correta, 0 se tiver erro
+    int continuar;        // Controla o looping principal: enquanto for 1, o programa roda
+    int temLetra;         // Bandeira/Flag: usada para garantir que a frase nao seja apenas espacos
+    FILE *arquivo;        // Ponteiro para manipular o arquivo de texto externo
+
+    continuar = 1; // Inicializa a variavel para permitir a entrada no primeiro looping
+
+    while (continuar == 1) { // Comeca o looping principal do programa
+        
+        // 1. LEITURA E VALIDAÇÃO DA FRASE 
+        do {
+            valido = 1;    // Comeca assumindo que a frase é valida
+            temLetra = 0;  // Comeca assumindo que ainda nao há letras na frase
+            
+            printf("\n=================================================");
+            printf("\n          CRIPTOGRAFIA DE MENSAGENS              ");// titulo para melhor visualização
+            printf("\n=================================================");
+            printf("\nDigite uma frase contendo apenas letras e espacos: ");
+            
+            // Le o que foi digitado, respeita o tamanho do vetor e evita estouro de buffer
+            fgets(frase, sizeof(frase), stdin); 
+
+            // Como o fgets além de ler o que foi digitado, ainda armazena o \n, é necessário limpar o buffer trocando o \n (quebra linha) pelo \0 (fim da string), assim evitando erros de leituras futuras
+            if (frase[strlen(frase) - 1] == '\n') { //Se o caractere no vetor frase na posição tamanho da frase menos 1 (-1 por conta do primeiro caractere 0) for igual ao caractere de quebra de linha 
+                frase[strlen(frase) - 1] = '\0'; // Então atribua o caractere nulo (\0) para a posição (tamanho da frase menos 1) do vetor frase
+            }
+
+            // Verifica se a frase esta vazia (se o usuario apenas apertou Enter)
+            if (strlen(frase) == 0) {
+                valido = 0; // Se o que foi digitado for somente carcteres de espaço, a bandeira "valido" é considerada 0 (inválida)
+            } else {
+                // Inicia o laço percorrendo a frase ate encontrar o caractere nulo (\0)
+                for (i = 0; frase[i] != '\0'; i++) { // acessando o vetor frase de acordo com o valor da variável i
+                            
+                    // TESTE 1: Verifica se é um caractere proibido (número/símbolo)
+                    if (isalpha(frase[i]) == 0 && isspace(frase[i]) == 0) { //isalpha verifica se é uma letra e isspace verifica se é um espaço, se sim, retorna 1, se não, retorna 0
+                        valido = 0; // Se não há caractere e nem espaço, automaticamente é um simbolo, logo é inválido (0)
+                    }
+                    
+                    // TESTE 2 Verifica se o caractere atual e uma letra
+                    if (isalpha(frase[i]) != 0) { // se isalpha for diferente de 0, então há um caractere
+                        temLetra = 1; // Se achar pelo menos uma letra, ativa a bandeira temLetra
+                    }
+                } // Fim do laço interno FOR de checagem
+            }
+            // REGRA FINAL: Verifica a situação da frase conter apenas espaços
+            if (valido == 1 && temLetra == 0) { // Se o usuario digitar apenas espaços a variavel "valido" será tecnicamente válida, mas a "temLetra" será inválida
+                valido = 0; // Logo transformamos a variavel "valido" em inválida, pois é necessario ter pelo menos 1 caractere
+                printf("\n[!] ERRO: A frase nao pode ser composta apenas por espacos!\n");
+            } else if (valido == 0) { // regra para considerar todos os outros erros além de ter somente espaços digitados
+                printf("\n[!] ERRO: A frase deve conter APENAS letras e espacos!\n");
+            }
+
+        } while (valido == 0); // Repete o bloco 'do' enquanto a frase nao for valida
+
+        // 2. CONVERSÃO PARA MAIÚSCULAS
+        // Percorre a frase e transforma cada letra em maiuscula para padronizar a criptografia
+        for (i = 0; frase[i] != '\0'; i++) { // Percorre a string
+            frase[i] = toupper(frase[i]); //como toupper só converte 1 caractere por vez, é necessário fazer uma iteração
+        }
+
+        // 3. CRIPTOGRAFIA AUTOMÁTICA
+        // Abre (ou cria) o arquivo no modo escrita, substituindo o conteudo anterior
+        arquivo = fopen("resultado_cripto.txt", "w");
+        if (arquivo == NULL) {// verificação se o arquivo foi criado com sucesso
+            printf("\n[!] Erro: Não foi possível criar/abrir o arquivo!\n");
+        } else {
+            printf("\n-------------------------------------------------");
+            printf("\n>>> RESULTADO CRIPTOGRAFADO: ");
+            for (i = 0; frase[i] != '\0'; i++) { // percorre a string
+                if (frase[i] == ' ') { // Se o caractere for um espaco, apenas mantem o espaco
+                    printf(" ");
+                    if (arquivo != NULL) fprintf(arquivo, " "); // Usando fprintf pode salvar o espaço diretamento no arquivo
+                } else {
+                    // Calcula a posicao da letra: 'A' é 65 na tabela ASCII, entao 65 - 64 = 1
+                    valor = frase[i] - 64;
+                    printf("%d", valor);
+                    if (arquivo != NULL) fprintf(arquivo, "%d", valor);// Se o ponteiro não apontar para o NULL (evita travamentos), escrever o que tem em "valor" no arquivo
+
+                    // Regra do underline: se o proximo caractere existir e for uma letra
+                    if (frase[i+1] != '\0' && isalpha(frase[i+1])) { // se o proximo caractere não for nulo (existir) e for uma letra
+                        printf("_"); // Insere o sublinhado entre numeros de uma mesma palavra
+                        if (arquivo != NULL) fprintf(arquivo, "_"); // Usando fprintf pode salvar o espaço diretamento no arquivo
+                    }    
+                }
+            }
+            printf("\n-------------------------------------------------");
+        }
+        
+        // Se o arquivo foi aberto com sucesso, fecha-o para salvar as alteracoes no disco
+        if (arquivo != NULL) fclose(arquivo);
+        printf("\n(Resultado salvo em arquivo)\n");
+
+        // 4. MENU DE OPÇÕES
+        do {
+            printf("\n----------- MENU DE OPCOES -----------");
+            printf("\n1 - Ver o processo inverso (Frase Original)"); //opção 1
+            printf("\n2 - Criptografar uma NOVA frase"); //opção 2
+            printf("\n3 - Sair"); //opção 3
+            printf("\n--------------------------------------");
+            printf("\nEscolha: ");
+            
+            // Le a opcao como string (texto) e converte para inteiro com atoi
+            fgets(bufferOpcao, sizeof(bufferOpcao), stdin); // lê a opção digitada pelo usuário entre 1,2 e 3
+            opcao = atoi(bufferOpcao); // transforma o digitado char em int
+
+            if (opcao == 1) {
+                // quando o usuario apertar 1 irá mostrar a frase original 
+                printf("\n=================================================");
+                printf("\n>> FRASE ORIGINAL: %s", frase); // Mostra a frase guardada na memoria
+                printf("\n=================================================");
+                
+                // para não ficar redundante, não é possivel apertar a opção 1 2 vezes seguidas
+                do {
+                    printf("\n\nEscolha o proximo passo:");
+                    printf("\n2 - Criptografar uma NOVA frase");// opção 2
+                    printf("\n3 - Sair"); // opção 3
+                    printf("\nEscolha: ");
+                    
+                    fgets(bufferOpcao, sizeof(bufferOpcao), stdin);// mesma lógica da linha 116
+                    opcao = atoi(bufferOpcao);
+                    
+                    if (opcao != 2 && opcao != 3) { // invalida qualquer opção diferente de 2 e 3
+                        printf("\n[!] Opcao invalida! Escolha 2 para Nova ou 3 para Sair.");
+                    }
+                } while (opcao != 2 && opcao != 3); // retornar para linha 126 até escolher 2 ou 3
+                
+            } else if (opcao == 2) {
+                // Nao faz nada aqui, apenas encerra o 'do-while' do menu e volta para o topo do 'while' principal da linha 20. obs a variavel "continuar" so é alterada pela opção 3, portanto o looping retorna
+            } else if (opcao == 3) {
+                continuar = 0; // invalida a variavel "continuar" encerrando o programa
+            } else {
+                printf("\n[!] Opcao invalida! Tente novamente.\n");
+            }
+            
+        } while (opcao != 2 && opcao != 3); // O menu principal só fecha se a opcao final for 2 ou 3
+    }
+
+    printf("\n=================================================");
+    printf("\n               PROGRAMA ENCERRADO                ");
+    printf("\n=================================================\n");
+    return 0; 
+}
